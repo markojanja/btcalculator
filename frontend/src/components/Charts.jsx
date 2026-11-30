@@ -64,7 +64,10 @@ export const DonutChart = ({ items, totalLabel = "Tasks", emptyMessage }) => {
               content={<ChartTooltipContent hideLabel nameKey="key" />}
             />
             <Pie
-              data={rows}
+              data={rows.map((row) => ({
+                ...row,
+                fill: `var(--color-${row.key})`,
+              }))}
               dataKey="value"
               nameKey="key"
               cx="50%"
@@ -73,11 +76,7 @@ export const DonutChart = ({ items, totalLabel = "Tasks", emptyMessage }) => {
               outerRadius="95%"
               paddingAngle={rows.length > 1 ? 2 : 0}
               strokeWidth={2}
-            >
-              {rows.map((row) => (
-                <Cell key={row.key} fill={`var(--color-${row.key})`} />
-              ))}
-            </Pie>
+            />
           </PieChart>
         </ChartContainer>
 

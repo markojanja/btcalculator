@@ -3,7 +3,13 @@ import { useState, useEffect } from "react";
 import { useLocation, useNavigate, useParams } from "react-router-dom";
 import DOMPurify from "dompurify";
 import { format } from "date-fns";
-import { Building2, CalendarDays, MessageSquare, Save, UserRound } from "lucide-react";
+import {
+  Building2,
+  CalendarDays,
+  MessageSquare,
+  Save,
+  UserRound,
+} from "lucide-react";
 import {
   Card,
   CardContent,
@@ -47,7 +53,7 @@ const AdminTask = () => {
   const [comments, setComments] = useState([]);
   const { lastEvent } = useNotification();
   const location = useLocation();
-  const [loading, setLoadong] = useState(true);
+  const [loading, setLoading] = useState(true);
 
   const [formData, setFormData] = useState({
     id: "",
@@ -62,7 +68,7 @@ const AdminTask = () => {
   useEffect(() => {
     const getTask = async () => {
       try {
-        setLoadong(true);
+        setLoading(true);
         const response = await axios.get(
           `${BACKEND_URL}/admindata/task/${id}`,
           {
@@ -74,7 +80,7 @@ const AdminTask = () => {
       } catch {
         // the error toast (axios interceptor) shows what went wrong
       } finally {
-        setLoadong(false);
+        setLoading(false);
       }
     };
 
@@ -171,9 +177,7 @@ const AdminTask = () => {
                   dangerouslySetInnerHTML={{ __html: clean }}
                 />
               ) : (
-                <p className="text-sm text-muted-foreground">
-                  No description.
-                </p>
+                <p className="text-sm text-muted-foreground">No description.</p>
               )}
             </CardContent>
           </Card>
