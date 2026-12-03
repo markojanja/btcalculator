@@ -97,7 +97,7 @@ export const addTask = async (req, res, next) => {
       notifyTaskCreated(newTask);
     }
 
-    return res.status(200).json({ message: "Task created", task: newTask });
+    return res.status(201).json({ message: "Task created", task: newTask });
   } catch (error) {
     next(error);
   }
@@ -131,12 +131,12 @@ export const editTask = async (req, res, next) => {
     }
 
     const updatedFields = {
-      ...(title && { title }),
-      ...(description && { description }),
-      ...(status && { status }),
-      ...(priority && { priority }),
-      ...(userId && { userId }),
-      ...(client && { clientId: client }), // only set if exists
+      title,
+      description,
+      status,
+      priority,
+      userId,
+      clientId: client,
     };
 
     const updatedTask = await prisma.tasks.update({
