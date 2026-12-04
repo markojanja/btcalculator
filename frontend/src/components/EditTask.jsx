@@ -123,7 +123,11 @@ const EditTask = () => {
                 <span className="text-sm text-muted-foreground">
                   Delete this task?
                 </span>
-                <Button type="button" variant="destructive" onClick={handleDelete}>
+                <Button
+                  type="button"
+                  variant="destructive"
+                  onClick={handleDelete}
+                >
                   Yes, delete
                 </Button>
                 <Button
@@ -137,7 +141,7 @@ const EditTask = () => {
             ) : (
               <Button
                 type="button"
-                variant="ghost"
+                variant="danger"
                 className="text-destructive hover:bg-destructive/10 hover:text-destructive"
                 onClick={() => setConfirmDelete(true)}
               >
@@ -146,7 +150,11 @@ const EditTask = () => {
               </Button>
             )}
             <div className="flex flex-col-reverse gap-2 sm:flex-row">
-              <Button type="button" variant="outline" onClick={toggleEditTaskModal}>
+              <Button
+                type="button"
+                variant="outline"
+                onClick={toggleEditTaskModal}
+              >
                 Cancel
               </Button>
               <Button type="submit" disabled={!title.trim() || saving}>
@@ -172,7 +180,11 @@ const EditTask = () => {
           ) : (
             <div className="flex flex-col gap-3">
               {comments.map((comm) => (
-                <CommentCard key={comm.id} comment={comm} setComments={setComments} />
+                <CommentCard
+                  key={comm.id}
+                  comment={comm}
+                  setComments={setComments}
+                />
               ))}
             </div>
           )}
