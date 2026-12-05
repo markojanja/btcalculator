@@ -6,12 +6,8 @@ const __filename = url.fileURLToPath(import.meta.url);
 const __dirname = path.dirname(__filename);
 
 export const createFolders = async () => {
-  const uploadsDir = path.join(__dirname, "..", "uploads");
+  // Uploads are kept in memory (see multer.config.js); only converted files
+  // are written to disk.
   const downloadsDir = path.join(__dirname, "..", "downloads");
-
-  await Promise.all([
-    fs.mkdir(uploadsDir, { recursive: true }),
-    fs.mkdir(downloadsDir, { recursive: true }),
-  ]);
-  console.log("Uploads and downloads folders are ready.");
+  await fs.mkdir(downloadsDir, { recursive: true });
 };

@@ -12,12 +12,14 @@ import {
   updateComment,
   deleteComment,
 } from "../controllers/comments.controller.js";
+import { validate } from "../middleware/validate.js";
+import { createTaskSchema, editTaskSchema } from "../schema/tasks.js";
 
 const router = express.Router();
 
 router.get("/tasks/my_tasks", myTasks);
-router.post("/tasks/add_task", addTask);
-router.put("/tasks/edit_task", editTask);
+router.post("/tasks/add_task", validate(createTaskSchema), addTask);
+router.put("/tasks/edit_task", validate(editTaskSchema), editTask);
 router.put("/tasks/delete_task/:id", deleteTask);
 router.get("/tasks/handover", getHandover);
 router.put("/tasks/comments/:id", updateComment);

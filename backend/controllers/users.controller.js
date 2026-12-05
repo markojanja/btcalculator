@@ -11,7 +11,6 @@ export const getUsers = async (req, res) => {
 };
 
 export const addUser = async (req, res, next) => {
-  console.log(req.body);
   const {
     firstname,
     lastname,
@@ -22,6 +21,13 @@ export const addUser = async (req, res, next) => {
     role,
     centroid,
   } = req.body;
+
+  // A MANAGER can only create SUPPORT users (role defaults to SUPPORT).
+  if (req.user.role !== "ADMIN" && role && role !== "SUPPORT") {
+    return res
+      .status(403)
+      .json({ message: "Only an admin can create admin or manager accounts." });
+  }
 
   try {
     const existingUser = await prisma.user.findFirst({
@@ -105,6 +111,34 @@ export const editUserPut = async (req, res, next) => {
       active,
       centroid,
     };
+    const target = await prisma.user.findUnique({
+      where: { id },
+      select: { role: true },
+    });
+    if (!target) {
+      return res.status(404).json({ message: "User not found." });
+    }
+
+    // Only an ADMIN can manage ADMIN and MANAGER accounts;
+    // a MANAGER can only edit SUPPORT users and keep them SUPPORT.
+    const callerIsAdmin = req.user.role === "ADMIN";
+    if (
+      !callerIsAdmin &&
+      (target.role !== "SUPPORT" || (role && role !== "SUPPORT"))
+    ) {
+      return res.status(403).json({
+        message: "Only an admin can modify admin or manager accounts.",
+      });
+    }
+    // Nobody can change their own role or deactivate themselves
+    // (otherwise the only ADMIN could lock everyone out).
+    const isSelf = id === req.user.id;
+    if (isSelf && ((role && role !== target.role) || active === false)) {
+      return res
+        .status(403)
+        .json({ message: "You can't change your own role or status." });
+    }
+
     await prisma.user.update({
       where: {
         id: id,

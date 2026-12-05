@@ -1,35 +1,91 @@
-import { FaBusinessTime } from "react-icons/fa";
-import { RiProgress2Line } from "react-icons/ri";
-import { SiJirasoftware } from "react-icons/si";
-import { IoCheckmarkDoneCircle } from "react-icons/io5";
+import {
+  ArrowRight,
+  CircleCheckBig,
+  ListTodo,
+  Loader,
+  Ticket,
+} from "lucide-react";
 import { Link } from "react-router-dom";
 import DashCard from "../components/DashCard";
 import useNotification from "../hooks/useNotification";
 import { useNavigate } from "react-router-dom";
 
-import {
-  Chart as ChartJS,
-  ArcElement,
-  Tooltip,
-  Legend,
-  LinearScale,
-  BarElement,
-} from "chart.js/auto";
-import { Pie, Bar } from "react-chartjs-2";
+import { DonutChart, HorizontalBarChart } from "../components/Charts";
+import { PRIORITY_COLORS } from "../utils/chartColors";
 import { useEffect, useState } from "react";
 import axios from "axios";
-import { Card, CardContent, CardFooter, CardTitle } from "@/components/ui/card";
 import {
-  Table,
-  TableBody,
-  TableCell,
-  TableHead,
-  TableHeader,
-  TableRow,
-} from "@/components/ui/table";
+  Card,
+  CardContent,
+  CardDescription,
+  CardHeader,
+  CardTitle,
+} from "@/components/ui/card";
+import { TableCell } from "@/components/ui/table";
+import {
+  ClickableRow,
+  ClientStatusLabel,
+  DataTable,
+  DateCell,
+  EmptyRow,
+  PersonCell,
+  PriorityLabel,
+  RoleBadge,
+  TaskStatusBadge,
+} from "../components/TableCells";
 import { Badge } from "@/components/ui/badge";
 
-ChartJS.register(ArcElement, Tooltip, Legend, LinearScale, BarElement);
+// Status cards at the top of the dashboard; colours match the task board.
+const STATUS_CARDS = [
+  {
+    status: "TODO",
+    title: "To do",
+    description: "Waiting to be picked up",
+    icon: ListTodo,
+    tone: "red",
+  },
+  {
+    status: "IN_PROGRESS",
+    title: "In progress",
+    description: "Being worked on",
+    icon: Loader,
+    tone: "blue",
+  },
+  {
+    status: "JIRA_TICKET",
+    title: "Jira tickets",
+    description: "CS and IT tickets",
+    icon: Ticket,
+    tone: "amber",
+  },
+  {
+    status: "COMPLETED",
+    title: "Completed",
+    description: "Done",
+    icon: CircleCheckBig,
+    tone: "emerald",
+  },
+];
+
+// Card with a title, description and a "view all" link in the header.
+const TableCard = ({ title, description, href, linkText, children }) => (
+  <Card className="w-full min-w-0 gap-4">
+    <CardHeader className="flex flex-row items-start justify-between gap-4 text-left">
+      <div className="space-y-1">
+        <CardTitle>{title}</CardTitle>
+        <CardDescription>{description}</CardDescription>
+      </div>
+      <Link
+        to={href}
+        className="inline-flex shrink-0 items-center gap-1 text-sm font-medium text-primary hover:underline"
+      >
+        {linkText}
+        <ArrowRight className="size-4" />
+      </Link>
+    </CardHeader>
+    <CardContent>{children}</CardContent>
+  </Card>
+);
 
 const Dashboard = () => {
   const BACKEND_URL = import.meta.env.VITE_BACKEND_URL;
@@ -48,7 +104,6 @@ const Dashboard = () => {
         const response = await axios.get(`${BACKEND_URL}/admindata/`, {
           withCredentials: true,
         });
-        console.log(response);
         setDataCard(response.data.tasksByStatus);
         setBarChartData(response.data.tasksByPriority);
         setPieChartData(response.data.rawByUser);
@@ -63,96 +118,24 @@ const Dashboard = () => {
     getData();
   }, [lastEvent]);
 
-  const labels1 = pieChartdata.map((obj) => obj.firstname);
-  const data = {
-    labels: labels1,
-    datasets: [
-      {
-        label: "Pending Tasks",
-        data: pieChartdata.map((obj) => obj.count),
-        backgroundColor: [
-          "rgba(255, 99, 132, 0.5)",
-          "rgba(54, 162, 235, 0.5)",
-          "rgba(255, 206, 86, 0.5)",
-          "rgba(75, 192, 192, 0.5)",
-          "rgba(153, 102, 255, 0.5)",
-        ],
-        borderColor: [
-          "rgba(255, 99, 132, 1)",
-          "rgba(54, 162, 235, 1)",
-          "rgba(255, 206, 86, 1)",
-          "rgba(75, 192, 192, 1)",
-          "rgba(153, 102, 255, 1)",
-        ],
-        borderWidth: 1,
-      },
-    ],
-  };
+  // Chart data: [{ label, value, color? }]
+  const tasksByUser = pieChartdata.map((row) => ({
+    label: row.firstname,
+    value: row.count,
+  }));
 
-  console.log("this is data", data.datasets[0]["data"]);
-  const labels2 = pieChartdataCli.map((obj) => obj.name);
-  const clientsTasksData = {
-    labels: labels2,
-    datasets: [
-      {
-        label: "Pending Tasks by Client",
-        data: pieChartdataCli?.map((obj) => obj.count),
-        backgroundColor: [
-          "rgba(255, 99, 132, 0.5)",
-          "rgba(54, 162, 235, 0.5)",
-          "rgba(255, 206, 86, 0.5)",
-          "rgba(75, 192, 192, 0.5)",
-          "rgba(153, 102, 255, 0.5)",
-        ],
-        borderColor: [
-          "rgba(255, 99, 132, 1)",
-          "rgba(54, 162, 235, 1)",
-          "rgba(255, 206, 86, 1)",
-          "rgba(75, 192, 192, 1)",
-          "rgba(153, 102, 255, 1)",
-        ],
-        borderWidth: 1,
-      },
-    ],
-  };
+  const tasksByClient = pieChartdataCli.map((row) => ({
+    label: row.name,
+    value: row.count,
+  }));
 
-  const priorityOrder = ["HIGH", "MEDIUM", "LOW"];
-  const colors = [
-    { bg: "rgba(255, 99, 132, 0.5)", border: "rgba(255, 99, 132, 1)" },
-    { bg: "rgba(54, 162, 235, 0.5)", border: "rgba(54, 162, 235, 1)" },
-    { bg: "rgba(75, 192, 192, 0.5)", border: "rgba(75, 192, 192, 1)" },
-  ];
-
-  const datasets = priorityOrder
-    .map((priority, i) => {
-      const match = barChartData.find((d) => d.priority === priority);
-      const count = match ? match._count.priority : 0;
-
-      if (count === 0) return null;
-      return {
-        label: priority,
-        data: [count],
-        backgroundColor: colors[i].bg,
-        borderColor: colors[i].border,
-        borderWidth: 1,
-      };
-    })
-    .filter(Boolean);
-
-  const barData = {
-    labels: [""],
-    datasets,
-  };
-
-  const options = {
-    responsive: true,
-    maintainAspectRatio: false,
-    plugins: {
-      legend: {
-        position: window.innerWidth < 767 ? "bottom" : "left",
-      },
-    },
-  };
+  const tasksByPriority = ["HIGH", "MEDIUM", "LOW"].map((priority) => ({
+    label: priority.charAt(0) + priority.slice(1).toLowerCase(),
+    value:
+      barChartData.find((row) => row.priority === priority)?._count
+        ?.priority ?? 0,
+    color: PRIORITY_COLORS[priority],
+  }));
 
   const navigate = useNavigate();
 
@@ -162,232 +145,168 @@ const Dashboard = () => {
         <h2 className="text-2xl font-bold">Dashboard</h2>
       </div>
       <div className="flex flex-col items-center">
-        <div className="grid lg:grid-cols-4 w-full gap-2 py-4">
-          <DashCard
-            title={"Todo"}
-            value={
-              dataCard.find((item) => item.status === "TODO")?._count?.status ||
-              0
-            }
-            linkText={"view more"}
-            linkHref={"tasks/TODO"}
-            Icon={FaBusinessTime}
-            bg="bg-red-500/20"
-            clr={"text-red-500/80"}
-          />
-          <DashCard
-            title={"In Progress"}
-            value={
-              dataCard.find((item) => item.status === "IN_PROGRESS")?._count
-                ?.status || 0
-            }
-            linkText={"view more"}
-            linkHref={"tasks/IN_PROGRESS"}
-            Icon={RiProgress2Line}
-            bg="bg-yellow-500/20"
-            clr={"text-yellow-500/80"}
-          />
-          <DashCard
-            title={"Jira Ticket"}
-            value={
-              dataCard.find((item) => item.status === "JIRA_TICKET")?._count
-                ?.status || 0
-            }
-            linkText={"view more"}
-            linkHref={"tasks/JIRA_TICKET"}
-            Icon={SiJirasoftware}
-            bg="bg-teal-500/20"
-            clr={"text-teal-500/80"}
-          />
-          <DashCard
-            title={"Completed"}
-            value={
-              dataCard.find((item) => item.status === "COMPLETED")?._count
-                ?.status || 0
-            }
-            linkText={"view more"}
-            linkHref={"tasks/COMPLETED"}
-            Icon={IoCheckmarkDoneCircle}
-            bg="bg-green-500/20"
-            clr={"text-green-500/80"}
-          />
+        <div className="grid w-full gap-4 py-4 sm:grid-cols-2 lg:grid-cols-4">
+          {STATUS_CARDS.map((card) => (
+            <DashCard
+              key={card.status}
+              title={card.title}
+              description={card.description}
+              value={
+                dataCard.find((item) => item.status === card.status)?._count
+                  ?.status || 0
+              }
+              href={`tasks/${card.status}`}
+              Icon={card.icon}
+              tone={card.tone}
+            />
+          ))}
         </div>
-        <div className="grid lg:grid-cols-6 w-full gap-2 py-4">
-          <Card className={"col-span-2 min-w-0"}>
-            <CardTitle className={"text-left px-6"}>
-              <h3>Pending Tasks by User</h3>
-            </CardTitle>
+        <div className="grid w-full gap-4 py-4 lg:grid-cols-3">
+          <Card className="min-w-0">
+            <CardHeader className="text-left">
+              <CardTitle>Pending tasks by user</CardTitle>
+              <CardDescription>Open tasks per support agent</CardDescription>
+            </CardHeader>
             <CardContent>
-              {data.datasets[0].data.length > 0 ? (
-                <div className="relative flex p-2 h-75 w-full">
-                  <Pie data={data} options={options} />
-                </div>
-              ) : (
-                <div className="relative flex p-2 h-75 w-full items-center justify-center">
-                  <h2>No Pending Tasks at the moment</h2>
-                </div>
-              )}
+              <DonutChart
+                items={tasksByUser}
+                emptyMessage="No pending tasks at the moment"
+              />
             </CardContent>
           </Card>
-          <Card className={"col-span-2 min-w-0"}>
-            <CardTitle className={"text-left px-6"}>
-              <h3>Pending Tasks by Priority</h3>
-            </CardTitle>
+          <Card className="min-w-0">
+            <CardHeader className="text-left">
+              <CardTitle>Pending tasks by priority</CardTitle>
+              <CardDescription>Open tasks, highest priority first</CardDescription>
+            </CardHeader>
             <CardContent>
-              {barData.datasets.length > 0 ? (
-                <div className="relative flex p-2 h-75 w-full">
-                  <Bar data={barData} options={options} />
-                </div>
-              ) : (
-                <div className="relative flex p-2 h-75 w-full items-center justify-center">
-                  <h2>No Pending Tasks at the moment</h2>
-                </div>
-              )}
+              <HorizontalBarChart
+                items={tasksByPriority}
+                emptyMessage="No pending tasks at the moment"
+              />
             </CardContent>
           </Card>
-          <Card className={"col-span-2 min-w-0"}>
-            <CardTitle className={"text-left px-6"}>
-              <h3>Pending Tasks by Clients</h3>
-            </CardTitle>
+          <Card className="min-w-0">
+            <CardHeader className="text-left">
+              <CardTitle>Pending tasks by client</CardTitle>
+              <CardDescription>Open tasks per client</CardDescription>
+            </CardHeader>
             <CardContent>
-              {clientsTasksData.datasets[0].data.length > 0 ? (
-                <div className="flex p-2 h-75 w-full">
-                  <Pie data={clientsTasksData} options={options} />
-                </div>
-              ) : (
-                <div className="relative flex p-2 h-75 w-full items-center justify-center">
-                  <h2>No Pending Tasks at the moment</h2>
-                </div>
-              )}
+              <DonutChart
+                items={tasksByClient}
+                emptyMessage="No pending tasks at the moment"
+              />
             </CardContent>
           </Card>
         </div>
-        <div className="grid lg:grid-cols-4 w-full gap-2 py-4 mx-auto">
-          <Card className={"lg:col-span-4 w-full overflow-auto"}>
-            <CardTitle className={"text-left px-6"}>
-              <h4>Recent tasks</h4>
-            </CardTitle>
-            <CardContent>
-              <Table>
-                <TableHeader>
-                  <TableRow>
-                    <TableHead>Title</TableHead>
-                    <TableHead>Status</TableHead>
-                    <TableHead>Priority</TableHead>
-                    <TableHead>Created At</TableHead>
-                    <TableHead>Assigne</TableHead>
-                  </TableRow>
-                </TableHeader>
-                <TableBody>
-                  {latestTasks.map((task) => (
-                    <TableRow
-                      onClick={() => navigate(`/dashboard/task/${task.id}`)}
-                      key={task.id}
-                      className={"cursor-pointer"}
-                    >
-                      <TableCell>{task.title}</TableCell>
-                      <TableCell>{task.status}</TableCell>
-                      <TableCell>{task.priority}</TableCell>
-                      <TableCell>
-                        {new Date(task.createdAt).toLocaleDateString("en-GB", {
-                          year: "numeric",
-                          month: "2-digit",
-                          day: "2-digit",
-                        })}
-                      </TableCell>
-                      <TableCell>
-                        {task.user.firstname} {task.user.lastname}
-                      </TableCell>
-                    </TableRow>
-                  ))}
-                </TableBody>
-              </Table>
-            </CardContent>
-            <CardFooter className={"mb-0 mt-auto"}>
-              <Link to="tasks/ALL">view all tasks</Link>
-            </CardFooter>
-          </Card>
-        </div>
-        <div className="grid lg:grid-cols-4 w-full gap-2 py-4">
-          <Card className={"col-span-2 overflow-auto"}>
-            <CardTitle className={"text-left px-6"}>
-              <h4>Recent Clients</h4>
-            </CardTitle>
-            <CardContent>
-              <Table>
-                <TableHeader>
-                  <TableRow>
-                    <TableHead>Name</TableHead>
-                    <TableHead>Status</TableHead>
-                    <TableHead>Server</TableHead>
-                    <TableHead>Platform</TableHead>
-                  </TableRow>
-                </TableHeader>
-                <TableBody>
-                  {recentClients.map((client) => (
-                    <TableRow
-                      onClick={() => navigate(`/clients/${client.id}/edit`)}
-                      key={client.id}
-                      className={"cursor-pointer"}
-                    >
-                      <TableCell>{client.name}</TableCell>
-                      <TableCell>{client.status}</TableCell>
-                      <TableCell>{client.server[0]}</TableCell>
-                      <TableCell>
-                        {client.platform.map((p, idx) => (
-                          <Badge
-                            variant="secondary"
-                            size="s"
-                            className={"mr-1"}
-                            key={idx}
-                          >
-                            {p}
-                          </Badge>
-                        ))}
-                      </TableCell>
-                    </TableRow>
-                  ))}
-                </TableBody>
-              </Table>
-            </CardContent>
-            <CardFooter className={"mb-0 mt-auto"}>
-              <Link to="/clients">view all clients</Link>
-            </CardFooter>
-          </Card>
-          <Card className={"col-span-2 overflow-auto"}>
-            <CardTitle className={"text-left px-6"}>
-              <h4>Recent Users</h4>
-            </CardTitle>
-            <CardContent>
-              <Table>
-                <TableHeader>
-                  <TableRow>
-                    <TableHead>Name</TableHead>
-                    <TableHead>Email</TableHead>
-                    <TableHead>Role</TableHead>
-                  </TableRow>
-                </TableHeader>
-                <TableBody>
-                  {recentUsers.map((user) => (
-                    <TableRow
-                      onClick={() => navigate(`/users/edit/${user.id}`)}
-                      key={user.id}
-                      className={"cursor-pointer"}
-                    >
-                      <TableCell>{user.firstname}</TableCell>
-                      <TableCell>{user.email}</TableCell>
-                      <TableCell className="capitalize">
-                        {user.role.toLowerCase()}
-                      </TableCell>
-                    </TableRow>
-                  ))}
-                </TableBody>
-              </Table>
-            </CardContent>
-            <CardFooter className={"mb-0 mt-auto"}>
-              <Link to="/users">view all users</Link>
-            </CardFooter>
-          </Card>
+        <TableCard
+          title="Recent tasks"
+          description="The latest tasks across all agents"
+          href="tasks/ALL"
+          linkText="View all tasks"
+        >
+          <DataTable
+            columns={["Task", "Status", "Priority", "Created", "Assignee"]}
+          >
+            {latestTasks.length === 0 && (
+              <EmptyRow colSpan={5}>No tasks yet</EmptyRow>
+            )}
+            {latestTasks.map((task) => (
+              <ClickableRow
+                key={task.id}
+                onOpen={() => navigate(`/dashboard/task/${task.id}`)}
+              >
+                <TableCell className="max-w-72 truncate font-medium">
+                  {task.title}
+                </TableCell>
+                <TableCell>
+                  <TaskStatusBadge status={task.status} />
+                </TableCell>
+                <TableCell>
+                  <PriorityLabel priority={task.priority} />
+                </TableCell>
+                <TableCell>
+                  <DateCell value={task.createdAt} />
+                </TableCell>
+                <TableCell>
+                  <PersonCell
+                    firstname={task.user.firstname}
+                    lastname={task.user.lastname}
+                  />
+                </TableCell>
+              </ClickableRow>
+            ))}
+          </DataTable>
+        </TableCard>
+
+        <div className="grid w-full gap-4 py-4 lg:grid-cols-2">
+          <TableCard
+            title="Recent clients"
+            description="Newest clients and where they trade"
+            href="/clients"
+            linkText="View all clients"
+          >
+            <DataTable columns={["Client", "Status", "Server", "Platforms"]}>
+              {recentClients.length === 0 && (
+                <EmptyRow colSpan={4}>No clients yet</EmptyRow>
+              )}
+              {recentClients.map((client) => (
+                <ClickableRow
+                  key={client.id}
+                  onOpen={() => navigate(`/clients/${client.id}/edit`)}
+                >
+                  <TableCell className="font-medium">{client.name}</TableCell>
+                  <TableCell>
+                    <ClientStatusLabel status={client.status} />
+                  </TableCell>
+                  <TableCell>
+                    <span className="rounded bg-muted px-1.5 py-0.5 font-mono text-xs">
+                      {client.server[0]}
+                    </span>
+                  </TableCell>
+                  <TableCell>
+                    <div className="flex flex-wrap gap-1">
+                      {client.platform.map((p) => (
+                        <Badge key={p} variant="outline" className="font-normal">
+                          {p}
+                        </Badge>
+                      ))}
+                    </div>
+                  </TableCell>
+                </ClickableRow>
+              ))}
+            </DataTable>
+          </TableCard>
+
+          <TableCard
+            title="Recent users"
+            description="Newest team members"
+            href="/users"
+            linkText="View all users"
+          >
+            <DataTable columns={["User", "Role"]}>
+              {recentUsers.length === 0 && (
+                <EmptyRow colSpan={2}>No users yet</EmptyRow>
+              )}
+              {recentUsers.map((user) => (
+                <ClickableRow
+                  key={user.id}
+                  onOpen={() => navigate(`/users/edit/${user.id}`)}
+                >
+                  <TableCell>
+                    <PersonCell
+                      firstname={user.firstname}
+                      lastname={user.lastname}
+                      subtitle={user.email}
+                    />
+                  </TableCell>
+                  <TableCell>
+                    <RoleBadge role={user.role} />
+                  </TableCell>
+                </ClickableRow>
+              ))}
+            </DataTable>
+          </TableCard>
         </div>
       </div>
     </div>

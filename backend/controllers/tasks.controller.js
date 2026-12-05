@@ -6,7 +6,7 @@ import {
   notifyTaskUpdatedAdmin,
   notifyTaskUpdatedSupport,
 } from "../services/notification.services.js";
-import { getShiftDayRange } from "../utils/helpers.js";
+import { canAccess, getShiftDayRange, isStaff } from "../utils/helpers.js";
 
 export const myTasks = async (req, res, next) => {
   const user = req.user;
@@ -97,7 +97,7 @@ export const addTask = async (req, res, next) => {
       notifyTaskCreated(newTask);
     }
 
-    return res.status(200).json({ message: "Task created", task: newTask });
+    return res.status(201).json({ message: "Task created", task: newTask });
   } catch (error) {
     next(error);
   }
@@ -105,8 +105,6 @@ export const addTask = async (req, res, next) => {
 
 export const editTask = async (req, res, next) => {
   const { id, title, description, status, priority, userId, client } = req.body;
-
-  console.log("this is client ID ", client);
 
   try {
     const oldTask = await prisma.tasks.findUnique({
@@ -117,15 +115,28 @@ export const editTask = async (req, res, next) => {
         },
       },
     });
-    console.log(oldTask.user.username, "this is oldtask username");
+
+    if (oldTask === null) {
+      return res.status(404).json({ message: "Task no longer exists." });
+    }
+    if (!canAccess(req.user, oldTask.userId)) {
+      return res
+        .status(403)
+        .json({ message: "You do not have enough permissions." });
+    }
+    if (userId && userId !== oldTask.userId && !isStaff(req.user)) {
+      return res
+        .status(403)
+        .json({ message: "Only admin and manager can reassign tasks." });
+    }
 
     const updatedFields = {
-      ...(title && { title }),
-      ...(description && { description }),
-      ...(status && { status }),
-      ...(priority && { priority }),
-      ...(userId && { userId }),
-      ...(client && { clientId: client }), // only set if exists
+      title,
+      description,
+      status,
+      priority,
+      userId,
+      clientId: client,
     };
 
     const updatedTask = await prisma.tasks.update({
@@ -158,7 +169,20 @@ export const editTask = async (req, res, next) => {
 
 export const deleteTask = async (req, res, next) => {
   const { id } = req.params;
+
   try {
+    const task = await prisma.tasks.findUnique({
+      where: { id },
+      select: { userId: true },
+    });
+    if (task === null) {
+      return res.status(404).json({ message: "Task no longer exists." });
+    }
+    if (!canAccess(req.user, task.userId)) {
+      return res
+        .status(403)
+        .json({ message: "You do not have enough permissions." });
+    }
     await prisma.$transaction([
       prisma.taskComments.deleteMany({
         where: { taskId: id },
